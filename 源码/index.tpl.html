@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>机械设计基础课程设计实训平台</title><style>/*CSS*/</style></head>
+<body data-tab="design"><header><div class="brand"><b>机械设计基础课程设计实训平台</b><span id="saveState" role="status" title="当前浏览器按文件路径分别存档，跨版本请保存并导入进度。">本机自动保存</span></div><nav id="tabs"><button data-tab="design" class="on">1　设计</button><button data-tab="parts" disabled>2　零件</button><button data-tab="asm" disabled>3　装配</button><button data-tab="test" disabled>4　试车</button><button data-tab="report">5　说明书</button></nav><div class="progressTools"><button id="folder" aria-label="设置自动保存目录"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6V4h8l3 3h9v13H2zM2 10h20"/></svg><span>设置自动保存目录</span></button><button data-progress="export" title="下载包含两种方案的 JSON 进度文件"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H3V3h2M8 3v6h8V3M7 21v-8h10v8"/></svg>保存进度</button><button data-progress="import" title="从 JSON 进度文件恢复"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导入进度</button><button data-progress="reset" title="清空两种方案的进度"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>重新开始</button></div><button class="ghost" data-act="teacher">教师工具</button></header>
+<div id="banner" hidden>设计记录已变更，当前显示上次生成的版本。<button data-act="rebuild">返回设计，核对更改</button></div>
+<main id="main"><section id="studio"><div id="view"></div><div id="intro" hidden>
+<div class="sampleTitle"><b id="sampleName"></b><span>示例模型</span></div>
+<div class="road">
+<ol><li>设计计算</li><li>生成零件</li><li>装配减速器</li><li>试车验证</li><li>导出说明书</li></ol>
+<div><div><strong>从滚筒所需功率算起</strong><p>确认右侧方案和组号，用拉力和带速计算功率。选好电动机后，这里会显示你的设计。</p></div><button class="main" id="beginCalc">开始计算　→</button></div>
+</div></div><div id="sites"></div><div id="views" class="views"><button data-view="iso">轴测图</button><button data-view="top">俯视图</button><button data-view="front">带轮侧</button><button data-view="side">侧视图</button></div><div id="caption" hidden></div><div id="boot">正在加载三维模型</div></section><section id="panel"></section></main>
+<section id="report" hidden></section><dialog id="dlg"></dialog><div id="toast" role="status"></div><input type="file" id="file" accept=".json,application/json" hidden>
+<script>/*JS*/</script></body></html>
