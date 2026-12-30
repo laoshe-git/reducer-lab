@@ -535,7 +535,42 @@ function report(){
  <h2>设计小结</h2><p class="mut noprint">说明以下三点：薄弱环节及其原因；修改过的参数和受影响的零件；需要通过实物试验验证的内容。</p><textarea id="sum" class="noprint" rows="6">${esc(S.sum||'')}</textarea><p class="sumtext">${esc(S.sum||'')}</p></article>`}
 
 // ───────── 总控
-function tabsState(){let ok={design:1,parts:!!S.built,asm:!!S.built,test:!!S.built&&allDone(),report:1};$$('#tabs button').forEach(b=>{b.disabled=!ok[b.dataset.tab];b.classList.toggle('on',b.dataset.tab===tab)});let b=$('#banner');b.hidden=!(stale()&&tab!=='design'&&tab!=='report');return ok}
+// 独立观察窗口不改动装配工位、试车记录和原相机。
+const redDialog=$('#redDialog'),redAmount=$('#redAmount')
+let redView,redIds
+function redFit(dir){
+ if(!redDialog.open||!redView)return
+ redView.size()
+ redView.view(redIds,dir||redView.cam.position.clone().sub(redView.ctl.target).normalize().toArray(),{now:true,pad:1.07,mx:18,my:16})
+}
+function redSplit(){
+ const dir=redView.cam.position.clone().sub(redView.ctl.target).normalize().toArray()
+ redView.separate(6,S.done,Number(redAmount.value)/100)
+ redFit(dir)
+}
+$('#redOpen').onclick=()=>{
+ if(!model||stageOf()<3)return
+ redDialog.showModal()
+ try{
+  redView??=create($('#redCanvas'))
+  redIds=reducerIds().filter(k=>k!=='oil'&&V3.items[k]&&
+    !Y.steps.some(s=>s.st===3&&s.geo.includes(k)&&!S.done.includes(s.id)))
+  redView.load(model.g,model.parts.filter(p=>redIds.includes(p.item)))
+  redView.show(redIds)
+  $('#redTitle').textContent=(S.scheme===2?'二级':'一级')+'减速器爆炸视图'
+  $('#redTools [data-angle=front]').textContent=X.front
+  redAmount.value='100'
+  redFit(views.iso);redSplit()
+ }catch(e){redDialog.close();console.error(e);toast('无法打开爆炸视图，请检查 WebGL 2 支持。','bad')}
+}
+$('#redExit').onclick=()=>redDialog.close()
+redDialog.onclose=()=>redView?.clear()
+redAmount.oninput=redSplit
+$('#redTools').onclick=e=>{if(e.target.dataset.angle)redFit(views[e.target.dataset.angle])}
+new ResizeObserver(()=>{if(redDialog.open&&redView?.g)redFit()}).observe($('#redCanvas'))
+function tabsState(){
+ $('#redOpen').hidden=!S.built||!['asm','parts','test'].includes(tab)||stageOf()<3
+ let ok={design:1,parts:!!S.built,asm:!!S.built,test:!!S.built&&allDone(),report:1};$$('#tabs button').forEach(b=>{b.disabled=!ok[b.dataset.tab];b.classList.toggle('on',b.dataset.tab===tab)});let b=$('#banner');b.hidden=!(stale()&&tab!=='design'&&tab!=='report');return ok}
 function go(t){if(!tabsState()[t])return;V3?.stopMotion();if(run){run.on=false;run.w=0;run=null}tab=t;if(t==='report')$('#toast').className='';if(t!=='design')intro(false);sel=null;document.body.dataset.tab=t;tabsState();$('#main').hidden=t==='report';$('#report').hidden=t!=='report';$('#sites').innerHTML='';$('#sites').hidden=false;labs=[];$('#views').hidden=false
  if(t==='design'){run=null;V3?.hideRun();V3?.tint();pvKey='';designPanel()}
  else if(t==='report')report()
@@ -635,7 +670,7 @@ addEventListener('beforeprint',()=>{if(tab!=='report')go('report');if($('.sumtex
 async function start(){
  try{let w=await Module({wasmBinary:wasm});w.setup();G1.init(w);G1.setMesh(w.Mesh)}catch(e){console.error(e);$('#panel').innerHTML='<div class="note warn">三维建模内核没有启动。请把文件保存到本机，用新版 Chrome 或 Edge 打开。</div>';return}
  try{V3=create($('#view'))}catch(e){console.error(e);$('#panel').innerHTML='<div class="note warn">这台电脑没有启用 WebGL 2，无法显示三维画面。请在浏览器设置中打开硬件加速，或换一台电脑。</div>';return}
- V3.onframe=dt=>{placeLabels();tickRun(dt)}
+ V3.onframe=dt=>{if(!redDialog.open){placeLabels();tickRun(dt)}}
  let down0=null,cv=V3.renderer.domElement;cv.addEventListener('pointerdown',e=>down0=[e.clientX,e.clientY]);cv.addEventListener('pointerup',e=>{if(!down0||Math.hypot(e.clientX-down0[0],e.clientY-down0[1])>5)return;let k=V3.pick(e.clientX,e.clientY);if(k){cap(Y.partName[k]);if(tab==='parts'&&partSel!==k&&bomIds().includes(k))selectPart(k)}})
  window.LAB={get labs(){return labs},get S(){return S},get K(){return K},get G(){return G},get Y(){return Y},get X(){return X},setScheme,V3,get model(){return model},go,act,save};$('#boot').remove();useScheme(S.scheme);let i0=states().findIndex(x=>!x.done);step=i0<0?6:i0+1;go('design');if(progress.restored?.assemblyNotice)toast(progress.restored.assemblyNotice,'warn')}
 start()

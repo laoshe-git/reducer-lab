@@ -185,3 +185,20 @@ dialog.folderDialog{width:min(520px,94vw)}
  #panel .verdict{padding:8px}
  .verdict td{padding:6px 3px;font-size:13px}
 }
+
+#redOpen{background:var(--teal);border-color:var(--teal);color:white}
+#redOpen:hover{background:var(--deep)}
+.views:has(#redOpen:not([hidden])){flex-wrap:wrap;max-width:calc(100% - 24px)}
+#redDialog{width:min(1280px,96vw);height:94dvh;max-height:96dvh;background:radial-gradient(ellipse,#fff,#e4ede9)}
+#redDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.redHead,#redRange,#redTools{display:flex;align-items:center;gap:10px;padding:10px 16px;justify-content:center}
+.redHead{background:white;justify-content:space-between;border-bottom:1px solid var(--line)}
+#redCanvas{min-width:0;min-height:0;overflow:hidden}
+#redCanvas canvas{display:block;touch-action:none}
+#redRange{background:white;padding:12px;white-space:nowrap}
+#redAmount{width:min(540px,65vw);accent-color:var(--teal);cursor:pointer}
+#redExit{background:var(--teal);color:white}
+@media(max-width:540px){
+ #redTools,.views:has(#redOpen:not([hidden])){gap:3px;padding:4px;left:4px;max-width:calc(100% - 8px)}
+ #redTools button,.views:has(#redOpen:not([hidden])) button{padding:3px 5px;font-size:13px}
+}

@@ -7,6 +7,12 @@
 <div class="road">
 <ol><li>设计计算</li><li>生成零件</li><li>装配减速器</li><li>试车验证</li><li>导出说明书</li></ol>
 <div><div><strong>从滚筒所需功率算起</strong><p>确认右侧方案和组号，用拉力和带速计算功率。选好电动机后，这里会显示你的设计。</p></div><button class="main" id="beginCalc">开始计算　→</button></div>
-</div></div><div id="sites"></div><div id="views" class="views"><button data-view="iso">轴测图</button><button data-view="top">俯视图</button><button data-view="front">带轮侧</button><button data-view="side">侧视图</button></div><div id="caption" hidden></div><div id="boot">正在加载三维模型</div></section><section id="panel"></section></main>
+</div></div><div id="sites"></div><div id="views" class="views"><button data-view="iso">轴测图</button><button data-view="top">俯视图</button><button data-view="front">带轮侧</button><button data-view="side">侧视图</button><button id="redOpen" hidden aria-haspopup="dialog">爆炸视图</button></div><div id="caption" hidden></div><div id="boot">正在加载三维模型</div></section><section id="panel"></section></main>
 <section id="report" hidden></section><dialog id="dlg"></dialog><div id="toast" role="status"></div><input type="file" id="file" accept=".json,application/json" hidden>
+<dialog id="redDialog" aria-labelledby="redTitle">
+ <div class="redHead"><strong id="redTitle">减速器爆炸视图</strong><button id="redExit" autofocus>返回原视图</button></div>
+ <div id="redCanvas"></div>
+ <div id="redTools"><button data-angle="iso">轴测图</button><button data-angle="top">俯视图</button><button data-angle="front">带轮侧</button><button data-angle="side">侧视图</button></div>
+ <label id="redRange">合拢<input id="redAmount" aria-label="减速器分解程度" type="range" min="0" max="100" value="100">展开</label>
+</dialog>
 <script>/*JS*/</script></body></html>

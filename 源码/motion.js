@@ -140,7 +140,7 @@ export function explodeMotion(g,stage,parts,done,t){
  const [x,r0]=g.arcs[g.top[0]],[y,r1]=g.arcs[g.top[1]],s=(r1-r0)/(y-x)
  parts.forEach((p,i)=>{
   const name=p.item,side=sideOf(p)
-  if(stage===2||stage===3){
+  if(stage===2||stage===3||stage===6){
    if(name==='cover'||name==='jack')map.set(i,[0,0,high*lid+(name==='jack'?45*caps:0)])
    if(name==='peep')map.set(i,[-55*s*caps,0,high*lid+Math.sqrt(1-s*s)*55*caps])
    if(name==='gauge'||name==='drain')map.set(i,[95*caps,0,0])
@@ -152,7 +152,17 @@ export function explodeMotion(g,stage,parts,done,t){
     const d=Math.max(125,oneEnd(g,name)+24)
     map.set(i,[0,side*(d*r(.08,.35)+(p.mat==='zinc'?46*r(0,.09):0)),0])
    }
-   if(family(name)&&!parked)map.set(i,[0,0,baseZ*.76*up])
+   if(family(name)&&!parked){
+    // 独立爆炸图先整体抬起轴系，再拉开中心距，轴承和挡油环沿各自轴端展开。
+    const k=family(name),unpack=stage===6?r(.78,1):0
+    let dy=0
+    if(unpack&&/^(bearing|sling)/.test(name)){
+     const shaft=parts.find(q=>q.item===axis[k])
+     const end=side>0?shaft.max[1]:shaft.min[1]
+     dy=(end+side*(name.startsWith('bearing')?78:25)-side*g.yb)*unpack
+    }
+    map.set(i,[spread(k)*1.65*unpack,dy,baseZ*.76*up])
+   }
   }else if(stage===4||stage===5){
    if(name==='guard')map.set(i,p.role==='arch'?[0,0,225*r(0,.36)]:[0,-205*r(0,.36),0])
    if(stage===5&&name==='coupling'&&p.mat==='nylon'){
