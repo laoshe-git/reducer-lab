@@ -19,7 +19,7 @@ export function stagedOffsets(g,parts,stage,done){
   const z=liftOf(g,parts)
   for(const {item} of parts){const k=family(item);if(k&&done.includes('set'+k))ans[item]=[spread(k),0,z]}
  }
- if(stage===4 && g.sh.length===3 && done.includes('motor')&&!done.includes('couplingH'))ans.motor=[0,0,preHeight(g,true)]
+ if(stage===4 && g.r.cpH && done.includes('motor')&&!done.includes('couplingH'))ans.motor=[0,0,preHeight(g,true)]
  if(stage===5 && done.includes('drum')&&!done.includes('coupling'))ans.drum=[0,0,preHeight(g,false)]
  return ans
 }
@@ -77,7 +77,7 @@ export function planMotion(g,step,parts,done=[]){
    let [a,b,d]=p.mat==='gasket'?[0,.30,49]:p.mat==='zinc'?[.68,1,27]:[.3,.68,95]
    slide(i,[-u*d,0,Math.sqrt(1-u*u)*d],a,b)
   })
- }else if(id==='drum'||(id==='motor'&&g.sh.length===3)){
+ }else if(id==='drum'||(id==='motor'&&g.r.cpH)){
   const z=preHeight(g,id==='motor')
   all((p,i)=>tracks.set(i,t=>[0,0,z+110*remaining(t)]))
  }else if(id==='coupling'||id==='couplingH'){

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test_guide.mjs && node test_calc.mjs && node test_calc2.mjs && node test_geo.mjs && node test_geo2.mjs && node test_moments.mjs && node test_audit_calc.mjs && node test_audit_geo.mjs",
+    "test": "node test_guide.mjs && node test_calc.mjs && node test_calc2.mjs && node test_direct.mjs && node test_geo.mjs && node test_geo2.mjs && node test_moments.mjs && node test_audit_calc.mjs && node test_audit_geo.mjs",
     "test:audit": "python3 test_audit_progress.py && python3 test_audit_ui.py"
   },
   "devDependencies": {

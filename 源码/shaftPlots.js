@@ -3,10 +3,10 @@ export function shaftData(r,two){
  const over=(b,h)=>r.Ls+27-r.c.D3-b?.B/2+h/2
  const H=two?over(r.bH,r.LcH):r.lq,L=over(r.bL,r.Lc)
  const h=two?r.LH-r.xH:r.LH/2,l=two?r.xL:r.LL/2
- const hi={name:'高速轴',labels:[two?'输入联轴器':'大带轮','支点 1','小齿轮','支点 2'],
+ const hi={name:'高速轴',labels:[two||r.direct?'输入联轴器':'大带轮','支点 1','小齿轮','支点 2'],
   x:[0,H,H+h,H+r.LH],t:[0,2],T:r.T1,
-  m:two?[0,0,r.MH/1000,0]:[0,-r.MH/1000,(r.Fn*r.LH/4-r.MH/2)/1000,0],
-  note:two?'输入联轴器只传递扭矩，横向力作用于小齿轮齿宽中点。':'按带轮压力与齿轮法向力同向的简化工况，跨内下挠为正，悬臂支点弯矩为负。'}
+  m:two||r.direct?[0,0,r.MH/1000,0]:[0,-r.MH/1000,(r.Fn*r.LH/4-r.MH/2)/1000,0],
+  note:two||r.direct?'输入联轴器只传递扭矩，横向力作用于小齿轮齿宽中点。':'按带轮压力与齿轮法向力同向的简化工况，跨内下挠为正，悬臂支点弯矩为负。'}
  const lo={name:'低速轴',labels:['支点 1','大齿轮','支点 2','输出联轴器'],
   x:[0,l,r.LL,r.LL+L],t:[1,3],T:two?r.T3:r.T2,m:[0,r.ML/1000,0,0],
   note:'扭矩由大齿轮传至输出联轴器。联轴器处忽略横向力，外伸段弯矩为零。'}
@@ -59,5 +59,5 @@ function plot(d,i,two){
 export function shaftPlots(r,two){
  const ds=shaftData(r,two)
  if(ds.some(d=>!d.x.every((x,i)=>Number.isFinite(x)&&(!i||x>d.x[i-1]))||!d.m.every(Number.isFinite)||!(d.T>0&&Number.isFinite(d.T))||Math.max(...d.m)===Math.min(...d.m)))return '<p>请补全或检查轴向尺寸、传动载荷和支承位置后再生成内力图。</p>'
- return `<div class="shaftSet"><h2>轴系内力图</h2><p>设计工况，按集中载荷和简支轴承计算。各轴从模型 −y 侧向 +y 侧读图，首个标记为原点。齿轮、带轮和联轴器取载荷作用中心。横向按尺寸比例绘制，纵向各图独立缩放，扭矩取绝对值。</p>${ds.map((d,i)=>plot(d,i,two)).join('')}</div>`
+ return `<div class="shaftSet"><h2>轴系内力图</h2><p>设计工况，按集中载荷和简支轴承计算。各轴从模型 −y 侧向 +y 侧读图，首个标记为原点。齿轮${two||r.direct?'和':'、带轮和'}联轴器取载荷作用中心。横向按尺寸比例绘制，纵向各图独立缩放，扭矩取绝对值。</p>${ds.map((d,i)=>plot(d,i,two)).join('')}</div>`
 }

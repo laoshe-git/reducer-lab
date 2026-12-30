@@ -16,16 +16,18 @@ import * as Y2 from './assembly2.js'
 import {create} from './view.js'
 import {guide,advise,flow} from './guide.js'
 import {zip,stl} from './export.js'
-// 两种传动方案接口相同，K 计算、G 几何、Y 装配、X 界面配置随所选方案切换
-const schemes={1:[K1,G1,Y1],2:[K2,G2,Y2]}
+import * as K3 from './direct.js'
+import * as Y3 from './assemblyDirect.js'
+// 三种传动方案接口相同，K 计算、G 几何、Y 装配、X 界面配置随所选方案切换
+const schemes={3:[K3,K3.geometry,Y3],1:[K1,G1,Y1],2:[K2,G2,Y2]}
 let K,G,Y,X;const useScheme=n=>{[K,G,Y]=schemes[n]||schemes[1];X=Y.ui;let b=document.querySelector('[data-view=front]');if(b)b.textContent=X.front}
-useScheme(1)
+useScheme(3)
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],f=K1.f
 const esc=s=>String(s??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))
 const rich=s=>esc(s).replace(/\{Ⅰ\}/g,'{I}').replace(/\{Ⅱ\}/g,'{II}').replace(/\{Ⅲ\}/g,'{III}').replace(/_\{([^}]+)\}/g,'<sub>$1</sub>')
 // 随方案分别保存的进度
 const slice=()=>({raw:{...K.defaults},drafts:{},attempts:[],assisted:{},seen:{},tries:{},demo:false,built:null,sig:null,clash:null,rev:0,done:[],err:0,log:[],once:false,test:null,load:null,sum:''})
-const fresh=()=>({v:1,assemblyVersion:2,gd:true,adv:true,name:'',grp:4,task:taskOf(4),taskDrafts:{},scheme:1,other:{},...slice()})
+const fresh=()=>({v:1,assemblyVersion:2,gd:true,adv:true,name:'',grp:4,task:taskOf(4),taskDrafts:{},scheme:3,other:{},...slice()})
 const taskOf=n=>({F:T.groups[n-1][0],v:T.groups[n-1][1],D:T.groups[n-1][2],years:6,hours:2400})
 let S=fresh()
 const progress=createProgress({schemes,dialog,toast,get:()=>S})
@@ -126,9 +128,9 @@ function referenceStatus(){
   return referenceCache={key,ref:null,ok:false,message:'该工况超出自动选型范围，无法配齐参考规格。可减小拉力或滚筒直径，或按手册自行选型。'}
  }
 }
-const taskBox=()=>`<section class="task"><h3>设计任务</h3><label class="sch">传动方案<select id="sch">${Object.entries(schemes).map(([n,x])=>`<option value="${n}" ${+n===S.scheme?'selected':''}>方案${n==1?'一':'二'}　${x[2].ui.name}</option>`).join('')}</select></label><p>带式输送机传动装置。${X.brief}单向运转，轻微冲击，单班制，带速允许误差 ±5%。</p>
+const taskBox=()=>`<section class="task"><h3>设计任务</h3><label class="sch">传动方案<select id="sch">${[3,2,1].map(n=>`<option value="${n}" ${+n===S.scheme?'selected':''}>${['','拓展实训 · V 带＋一级齿轮','主课二 · 二级直联','主课一 · 一级直联'][n]}</option>`).join('')}</select></label><p>带式输送机传动装置。${X.brief}单向运转，轻微冲击，单班制，带速允许误差 ±5%。</p>
  <div class="grid3"><label>题目组号<select id="grp">${T.groups.map((g,i)=>`<option value="${i+1}" ${S.grp===i+1?'selected':''}>第 ${i+1} 组</option>`).join('')}<option value="0" ${S.grp===0?'selected':''}>自定数据</option></select></label>
- <label class="wide">姓名或小组<input id="who" value="${esc(S.name)}" maxlength="30"></label></div><p>组号决定下方三项数据，按方案分别保存。姓名或小组用于两种方案的署名。</p>
+ <label class="wide">姓名或小组<input id="who" value="${esc(S.name)}" maxlength="30"></label></div><p>组号决定下方三项数据，按方案分别保存。姓名或小组用于三种方案的署名。</p>
  <div class="grid3">${[['F','带的拉力 F/N'],['v','带速 v/(m/s)'],['D','滚筒直径 D/mm']].map(([k,t])=>`<label>${t}<input data-task="${k}" aria-describedby="taskMessage" inputmode="decimal" value="${esc(S.taskDrafts[k]??S.task[k])}" ${S.grp?'disabled':''}></label>`).join('')}</div><p id="taskMessage" class="note warn" role="status" hidden></p></section>`
 function fieldRow(x,lock){let v=S.drafts[x.id]??S.raw[x.id]??'',dis=lock?'disabled':''
  let ctl=x.kind==='pick'?`<select id="f-${x.id}" data-f="${x.id}" aria-describedby="hint-${x.id} help-${x.id}" ${dis}><option value=""></option>${x.opt.map(o=>`<option value="${esc(o.v)}" ${String(o.v)===String(v)?'selected':''}>${esc(o.t)}</option>`).join('')}</select>`:`<input id="f-${x.id}" data-f="${x.id}" aria-describedby="hint-${x.id} help-${x.id}" inputmode="decimal" value="${esc(v)}" ${dis}>`
@@ -250,7 +252,7 @@ function drawPreview(){
  if(k===pvKey)return
  let bad=K.checks(K.derive(S.task,m)).filter(x=>x.lv==='hard'&&x.bad&&x.step<=n),hit=bad.filter(x=>x.draw);bad=bad.filter(x=>!x.draw)
  if(bad.length){pvKey='';cap('预览未更新。'+bad[0].msg);return}
- let g=G.layout(S.task,m),ids=n===6?[...showAt[n],"coupling",...(S.scheme===2?["couplingH"]:[])]:showAt[n],parts=G.build(g,new Set(ids)),first=!pvKey.startsWith(String(n))
+ let g=G.layout(S.task,m),ids=n===6?[...showAt[n],"coupling",...(S.scheme!==1?["couplingH"]:[])]:showAt[n],parts=G.build(g,new Set(ids)),first=!pvKey.startsWith(String(n))
  V3.offsets={};try{V3.load(g,parts)}finally{G.free(parts)}V3.show(ids);V3.ghostCover(n>=5);V3.spin(0);pvKey=k
  V3.view(ids,X.stepView[n],{now:first});labels([]);V3.tint(Object.fromEntries(hit.flatMap(x=>x.draw).map(k=>[k,0xd6341a])));if(hit.length)return cap('红色的两个零件发生干涉。'+hit[0].name+'。');cap(n<step?`显示的是第 ${n} 步的结果。填完本步的选择后更新。`:X.caps[n])}
 function tablesBox(){
@@ -260,7 +262,7 @@ function tablesBox(){
   gear:()=>tb(['材料','硬度/HBW','σ_{Hlim}','σ_{FE}'],Object.values(T.gearMats).map(m=>[m.name,m.hb,m.sH,m.sF]),'齿轮材料 / MPa')+tb(['z',...T.YZ],[['Y_{Fa}',...T.YFa],['Y_{Sa}',...T.YSa]],'齿形系数和应力修正系数')+'<p class="mut">S_H=1.1，S_F=1.25。模数第一系列 '+T.modules.join('、')+' mm，第二系列 '+T.modules2.join('、')+' mm。</p>',
   4:()=>tb(['型号','d','D','B','C/kN','C_{0}/kN'],T.bearings.map(b=>[b.id,b.d,b.D,b.B,b.C,b.C0]),'深沟球轴承')+tb(['型号','T_{n}/N·m','[n]','孔径','外径 D','毂径'],T.couplings.map(c=>[c.id,c.Tn,c.n,c.d0+'～'+c.d1,c.D,c.Dh]),'弹性柱销联轴器')+tb(['轴孔直径','毂长（J 型）'],[['20～24',38],['25～28',44],['30～38',60],['40～56',84]],'半联轴器毂长 / mm'),
   5:()=>tb(['螺栓','C_{1}','C_{2}'],Object.entries(T.boltC).map(([k,v])=>['M'+k,...v]),'扳手空间 / mm'),
-  6:()=>tb(['轴径 d','b×h','t_{1}','t_{2}'],T.keys.map(k=>[`>${k.lo}～${k.hi}`,k.id,k.t1,k.t2]),'普通平键')+tb(['轮毂材料','轻微冲击 [σ_{p}]/MPa'],[['钢','100～120'],['铸铁','50～60']],'许用挤压应力')+tb(['轴的材料','[σ_{−1b}]/MPa'],[['45 正火',55],['45 调质',60],['40Cr 调质',70]],'弯扭合成许用应力')+'<p class="mut">键长系列 '+T.keyL.join('、')+' mm。</p>'}[step===X.beltStep?'belt':X.gearSteps.includes(step)?'gear':step]()
+  6:()=>tb(['轴径 d','b×h','t_{1}','t_{2}'],T.keys.map(k=>[`>${k.lo}～${k.hi}`,k.id,k.t1,k.t2]),'普通平键')+tb(['轮毂材料','轻微冲击 [σ_{p}]/MPa'],[['钢','100～120'],['铸铁','50～60']],'许用挤压应力')+tb(['轴的材料','[σ_{−1b}]/MPa'],[['45 正火',55],['45 调质',60],['40Cr 调质',70]],'弯扭合成许用应力')+'<p class="mut">键长系列 '+T.keyL.join('、')+' mm。</p>'}[S.scheme===3&&step===2?4:step===X.beltStep?'belt':X.gearSteps.includes(step)?'gear':step]()
  dialog('设计数据　'+K.steps[step-1].name,h+'<p class="mut">数据为教学用摘录，只列出常用规格。正式设计须查现行标准和产品样本。</p>')}
 function dialog(t,h,cls=''){let d=$('#dlg');d.className=cls;d.innerHTML=`<div class="dh"><h2>${t}</h2><button data-act="close" aria-label="关闭">✕</button></div><div class="db">${h}</div>`;if(!d.open)d.showModal()}
 
@@ -285,7 +287,7 @@ function makeAll(){
    if(!confirm(why+'将建立新版本，原有 '+S.done.length+' 步装配、错误记录和试车结果将归档，新版需重新装配。确认继续？'))return
    if(!progress.canReplace())return
    const previous={...S,task:old.task,grp:old.grp??(T.groups.findIndex(([F,v,D])=>old.task.F===F&&old.task.v===v&&old.task.D===D)+1),taskDrafts:{},raw:old.raw,tries:old.tries??S.tries,assisted:old.assisted??{},drafts:old.drafts??{},demo:S.demo||old.demo||false}
-   if(!progress.archive('重生成前 · 方案'+S.scheme+' 第'+S.rev+'版',previous)){
+   if(!progress.archive('重生成前 · '+X.name+' 第'+S.rev+'版',previous)){
     down(JSON.stringify(previous),'重生成前备份_'+Date.now()+'.json','application/json')
     if(!confirm('本机无法存入历史副本，已请求下载备份。确认文件已保存后再继续。'))return
    }
@@ -328,7 +330,7 @@ function doSTL(){let sc=+$('#sc').value,rg=$('#rg').value,ids=rg==='made'?Y.made
  for(let id of ids){n++;let grp=[];for(let p of model.parts.filter(p=>p.item===id&&!['felt','gasket','oil','glass'].includes(p.mat))){for(let q of p.solid.decompose()){let v=q.volume();if(v<1){q.delete();continue}let e=grp.find(e=>Math.abs(e.v-v)<Math.max(.5,v*.0005));if(e){e.n++;q.delete()}else grp.push({v,n:1,q,mat:p.mat})}}
   grp.forEach((e,i)=>{let ax=!['base','cover','frame','stand'].includes(id)&&!['sideBolts','edgeBolts','dowel','jack','foot','gauge','drain','peep'].includes(id);let t=ax?e.q.rotate([90,0,0]):e.q.scale(1),b=t.boundingBox(),u=t.translate([-(b.min[0]+b.max[0])/2,-(b.min[1]+b.max[1])/2,-b.min[2]]),w=u.scale(sc);files.push([`${String(n).padStart(2,'0')} ${Y.partName[id]}${grp.length>1?'-'+(i+1):''}${e.n>1?' ×'+e.n:''}.stl`,stl(w.getMesh())]);[t,u,w,e.q].forEach(z=>z.delete())})}
  let txt='零件清单\r\n比例 1∶'+f(1/sc,2)+'\r\n\r\n'+ids.map(id=>{let b=bomRow(id);return [b.name,b.spec,'×'+b.qty,b.mat,b.std].join('\t')}).join('\r\n');files.push(['零件清单.txt',new TextEncoder().encode('\ufeff'+txt)])
- down(zip(files),`减速器零件_方案${S.scheme}_第${S.grp||'自定'}组.zip`,'application/zip');toast(`已导出 ${files.length-1} 个 STL 文件。`)}
+ down(zip(files),`减速器零件_${X.name}_第${S.grp||'自定'}组.zip`,'application/zip');toast(`已导出 ${files.length-1} 个 STL 文件。`)}
 function down(d,n,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:t}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}
 
 // ───────── 装配
@@ -358,7 +360,7 @@ function setExplosion(value){
 }
 function asmScene(now){setExplosion(0);let st=asmStage;V3.tint();V3.ghostCover(false);V3.explode=0;V3.offsets={};if(st===1)Object.assign(V3.offsets,X.off);V3.hideRun();V3.spin(0)
  V3.station(st,S.done)
- V3.show(visibleFor(st,S.done));labels(stageLeft()?Y.sites[st]:[]);asmView(st===3?[1.05,-.95,.7]:st===5?[-.62,-1.2,.62]:st===1?[-.42,-.5,1.15]:st===4&&S.scheme===2?[-1.45,-.44,.73]:undefined,now);cap(Y.stages[st-1].name)}
+ V3.show(visibleFor(st,S.done));labels(stageLeft()?Y.sites[st]:[]);asmView(st===3?[1.05,-.95,.7]:st===5?[-.62,-1.2,.62]:st===1?[-.42,-.5,1.15]:st===4&&S.scheme!==1?[-1.45,-.44,.73]:undefined,now);cap(Y.stages[st-1].name)}
 function asmView(dir,now){
  const showAll=V3.explode>0
  const ids=showAll?Object.keys(V3.items).filter(k=>V3.items[k].group.visible):viewSet(asmStage)
@@ -425,7 +427,7 @@ function slipFactor(load){
 function ratedResult(){
  const r=model.g.r,v=r.vReal*slipFactor(1),ev=v/r.task.v-1
  const bad=K.checks(r).filter(x=>x.bad&&x.lv!=='tip'&&x.name!=='输送带速度')
- if(Math.abs(ev)>.05+1e-10)bad.push({name:'输送带速度',msg:'请复核实际传动比和 V 带承载能力。',val:f(ev*100,1)+'%',limit:'±5%',step:S.scheme===1?2:3})
+ if(Math.abs(ev)>.05+1e-10)bad.push({name:'输送带速度',msg:S.scheme!==1?'请复核齿数和实际传动比。':'请复核实际传动比和 V 带承载能力。',val:f(ev*100,1)+'%',limit:'±5%',step:S.scheme===1?2:3})
  return {theory:r.vReal,v,ev,bad,ok:!bad.length&&!S.clash?.length}
 }
 const speedLine=t=>`理论带速 ${f(t.theory,3)} m/s，模拟稳态带速 ${f(t.v,3)} m/s，误差 ${f(t.ev*100,1)}%。`
@@ -596,9 +598,9 @@ const act={assist:assistStep,
  runstop:()=>{if(run?.on)stopRun();else startRun()},
  loadtest:beginLoad,
  print:()=>{$('.sumtext').textContent=S.sum||'';window.print()},
- export:()=>{flushSave();down(JSON.stringify(S),`减速器实训_方案${S.scheme}_${S.name||'第'+S.grp+'组'}.json`,'application/json')},
+ export:()=>{flushSave();down(JSON.stringify(S),`减速器实训_${X.name}_${S.name||'第'+S.grp+'组'}.json`,'application/json')},
  import:()=>$('#file').click(),
- reset:()=>{if(!progress.canReplace())return;if(confirm('重新开始将清空当前版本两种方案的进度及本机历史副本，已下载的文件保留。需要保留时，请先取消并点击“保存进度”下载备份。确定清空？')){if(!progress.canReplace())return;progress.clearHistory();model&&G.free(model.parts);useScheme(1);S=fresh();model=null;thumbs={};V3.g=null;step=1;save();flushSave();$('#dlg').close();go('design')}},
+ reset:()=>{if(!progress.canReplace())return;if(confirm('重新开始将清空当前版本三种方案的进度及本机历史副本，已下载的文件保留。需要保留时，请先取消并点击“保存进度”下载备份。确定清空？')){if(!progress.canReplace())return;progress.clearHistory();model&&G.free(model.parts);useScheme(3);S=fresh();model=null;thumbs={};V3.g=null;step=1;save();flushSave();$('#dlg').close();go('design')}},
  rebuild:()=>{go('design')}}
 const views={iso:[-.75,-1.15,.72],top:[0,-.02,1],front:[0,-1,.06],side:[1,-.02,.08]}
 document.addEventListener('pointerover',e=>{if(!drag?.el&&tab==='asm')hiLight(e.target.closest?.('[data-site]')?.dataset.site||null)})
@@ -648,7 +650,7 @@ document.addEventListener('change',e=>{let t=e.target;if(t.id==='advOn'){S.adv=t
   if(!file||!progress.canReplace())return
   file.text().then(text=>{
    const q=progress.parse(text)
-   if(!progress.canReplace()||!confirm('已检查文件。导入将替换本版本两种方案的进度。需要保留当前作业时，请先取消并下载备份。确定导入？'+(q.assemblyNotice?'\n'+q.assemblyNotice:'')))return
+   if(!progress.canReplace()||!confirm('已检查文件。导入将替换本版本三种方案的进度。需要保留当前作业时，请先取消并下载备份。确定导入？'+(q.assemblyNotice?'\n'+q.assemblyNotice:'')))return
    if(!progress.canReplace())return
    if(S.built||S.name||Object.keys(S.raw).length>Object.keys(K.defaults).length)progress.archive('导入前')
    G.free(model?.parts);useScheme(q.scheme);S={...fresh(),...q}

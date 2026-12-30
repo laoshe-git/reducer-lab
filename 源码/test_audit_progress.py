@@ -68,6 +68,7 @@ def names_and_copies(b):
 def files_and_models(b):
     c=b.new_context()
     p=open_lab(c)
+    p.select_option("#sch","1")
     p.fill('#who','旧版作业');p.fill('#f-nw','2000*1.5/');saved(p)
     p.reload();p.wait_for_selector('#f-nw')
     assert p.input_value('#f-nw')=='2000*1.5/' and p.evaluate("LAB.S.raw.nw===''")

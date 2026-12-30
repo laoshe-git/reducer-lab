@@ -79,7 +79,7 @@ function replayAssembly(s,Y,verify,legacy){
 }
 
 function checkScheme(s,task,n,schemes,preview,legacy,notices){
- const [K,G,Y]=schemes[n],where='方案'+n+'的'
+ const [K,G,Y]=schemes[n],where=Y.ui.name+'的'
  const verify=(ok,label)=>requireValue(ok,where+label)
  const fields=K.fieldOf
  let risks=[]
@@ -158,10 +158,10 @@ export function parseProgress(text,schemes,{preview=true,local=false}={}){
  requireValue(legacy||q.assemblyVersion===2,'装配版本')
  if(q.scheme===undefined)q.scheme=1 // 早期版本只有一级方案
  if(q.other===undefined)q.other={}
- requireValue([1,2].includes(q.scheme)&&validTask(q.task)&&validGroup(q.grp),'题目或传动方案')
+ requireValue(Number.isInteger(q.scheme)&&Object.hasOwn(schemes,q.scheme)&&validTask(q.task)&&validGroup(q.grp),'题目或传动方案')
  requireValue(string(q.name)&&optional(q.gd,flag)&&optional(q.adv,flag),'姓名与显示设置')
  requireValue(optional(q.taskDrafts,obj=>mapOf(obj,(v,k)=>Object.hasOwn(ranges,k)&&string(v))),'工况草稿')
- requireValue(record(q.other)&&Object.keys(q.other).every(k=>k===String(3-q.scheme)),'备用方案编号')
+ requireValue(record(q.other)&&Object.keys(q.other).every(k=>k!==String(q.scheme)&&Object.hasOwn(schemes,k)),'备用方案编号')
  checkScheme(q,q.task,q.scheme,schemes,preview,legacy,notices)
  for(const [id,s] of Object.entries(q.other)){
   // 早期存档的工况由两种方案共用，首次切换后各自保存。

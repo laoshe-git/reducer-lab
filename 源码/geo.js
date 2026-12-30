@@ -70,8 +70,8 @@ export function loop(x1,z1,r1,x2,z2,r2,step=8){
  for(let s of S){let q=at(s);pts.push(q.p);nor.push(q.n)}
  return {at,len:tot,pts,nor}}
 
-export function layout(task,raw){
- const r=derive(task,raw),c=r.c,g={r,c,a:r.a}
+export function layout(task,raw,r=derive(task,raw)){
+ const c=r.c,g={r,c,a:r.a}
  const {bH,bL,cp}=r;g.e=10;g.shim=0
  g.Wi=c.b1/2+c.D2;g.Wo=g.Wi+c.delta;g.ys=g.Wi+r.Ls;g.yb=g.Wi+c.D3
  g.scrH=bH.D>=70?8:6;g.scrL=bL.D>=70?8:6;g.cH=capD(bH.D);g.cL=capD(bL.D);g.RbH=g.cH/2+2;g.RbL=g.cL/2+2
@@ -93,14 +93,21 @@ export function layout(task,raw){
  g.y0=g.ys+27   // 轴伸台阶
  g.ang=(c.z2%2?0:PI/c.z2)
  // 传动装置
- g.yp=-(g.y0+r.Bp/2);g.mot=r.motor;g.rail=30;g.zm=-g.H+g.rail+g.mot.H;g.xm=-sqrt(max(1,r.ab**2-g.zm**2));g.yms=g.yp+r.Bp/2
+ g.yp=-(g.y0+r.Bp/2)+(r.direct?1:0)
+ if(r.direct){
+  let m=g.mot=r.motor;g.xm=g.zm=0;g.shim=max(0,m.H+24-g.H);g.zt=-g.H-g.shim
+  g.yh=g.y0+r.LcH;g.ymh=g.yh+(r.cpH?.S||2.5);g.yms=-(g.ymh+m.E)
+  g.angles=th=>({H:th,M:th,L:-th/r.u,T:-th/r.u})
+ }else{
+ g.mot=r.motor;g.rail=30;g.zm=-g.H+g.rail+g.mot.H;g.xm=-sqrt(max(1,r.ab**2-g.zm**2));g.yms=g.yp+r.Bp/2
+ }
  conveyor(g,task)
  g.sh=[{x:0,b:bH,cap:g.cH,scr:g.scrH,R:g.RbH},{x:r.a,b:bL,cap:g.cL,scr:g.scrL,R:g.RbL}];g.arcs=[[0,g.r1],[r.a,g.r2]];g.top=[0,1];oilLevel(g,r.da2/2)
  return g}
 // 输送机一侧的布置，两种方案相同
 export function conveyor(g,task){const {r}=g,cp=r.cp
  g.yc1=g.y0+r.Lc+(cp?.S||2.5);g.yc2=g.yc1+r.Lc
- g.frameH=220;g.zf=-g.H-g.frameH
+ g.frameH=220;g.zf=(g.zt??-g.H)-g.frameH
  g.R=task.D/2;g.bw=max(300,min(500,ceil(task.F*task.v/60)*10));g.dw=g.bw+80;g.yd0=g.yc2+max(96,ceil(3*(cp?.b||0)+(cp?.S||0)+58-r.Lc));g.yd1=g.yd0+g.dw;g.ydm=(g.yd0+g.yd1)/2;g.Lcv=2300
  g.xt=g.a+g.Lcv}
 export function oilLevel(g,ra){g.zoil=-ra+g.c.oil;g.zg=max(min(g.zoil,-g.hb-26),-g.H+g.floor+9+36)}
@@ -250,6 +257,20 @@ function make(g,want){
  if(W('bearingH'))brg('bearingH',bH,0,'H');if(W('bearingL'))brg('bearingL',bL,a,'L')
  if(W('capHo'))cap('capHo',bH,0,-1,c.dH2,g.cH,g.scrH);if(W('capHb'))cap('capHb',bH,0,1,0,g.cH,g.scrH)
  if(W('capLo'))cap('capLo',bL,a,1,c.dL2,g.cL,g.scrL);if(W('capLb'))cap('capLb',bL,a,-1,0,g.cL,g.scrL) // 机座
+ if(r.direct){
+ if(W('frame')){let m=g.mot,t=12,z=g.zt,zf=g.zf,yf=[g.yms-m.C-m.B,g.yms-m.C],x0=min(-m.AB/2-40,g.fbx[0]-60,g.xl-c.delta-30),x1=max(g.fx1,xw)+20,y0=yf[0]-60,y1=g.foy+14
+  let parts=[box(x0,x1,y0,y1,z-t,z)],xs=[x0,(x0+x1)/2-30,x1-60],feet=g.fbx.flatMap(x=>[[x,-g.fby],[x,g.fby]])
+  for(let y of [y0,y1-60])parts.push(beam(x0,x1,y,y+60,z-100,z-t+1).subtract(beam(x0-1,x1+1,y===y0?y-1:y+12,y===y0?y+48:y+61,z-88,z-t-10)))
+  parts.push(beam(x0,x1,-g.foy-70,-g.foy-10,z-90,z-t+1));for(let x of xs)parts.push(beam(x,x+60,y0+5,y1-5,z-90,z-t+1))
+  for(let x of xs)for(let y of [y0,y1-60])parts.push(beam(x,x+60,y,y+60,zf,z-90),beam(x-15,x+75,y-15,y+75,zf,zf+12))
+  if(g.shim>0)parts.push(box(g.fbx[0]-34,g.fbx.at(-1)+34,-g.foy,g.foy,z-1,-g.H))
+  add('frame','frame',null,U(parts).subtract(U(holesV(feet,c.bf/2+1,z-t-1,-g.H+1),holesV(feet,T.hexS[c.bf][0]*.62+3,z-101,z-t))))
+  // 电动机垫座
+  let zt=-m.H,h=zt-z,db=(m.K>12?12:10)/2+.2;for(let y of yf){let b=box(-m.AB/2-20,m.AB/2+20,y-28,y+28,z,zt);if(h>50)b=b.subtract(box(-m.AB/2-8,m.AB/2+8,y-29,y+29,z+12,zt-14));add('frame','deep',null,b.subtract(U([-1,1].map(s=>cz(db,h>50?zt-30:z+1,zt+1,s*m.A/2,y)))))}}
+ if(W('motor'))motor(-g.yms,-g.yms-g.mot.E+r.LcM/2,T.keyL.filter(l=>l<=r.LcM-5).pop(),1)
+ if(W('couplingH')&&r.cpH&&kP)couple('couplingH','H',r.cpH,0,g.y0,[c.dH1,r.LcH,kP],[g.mot.D,r.LcM,T.keyFor(g.mot.D)],c.lP,1)
+ if(W('guard')){cpGuard(r.cpH,0,-(g.ymh+r.LcM+4),-(g.y0-4));cpGuard(r.cp,a,g.y0-4,g.yc2+4)}
+ }else{
  if(W('frame')){let mm=g.mot,x0=g.xm-mm.AB/2-40,x1=max(g.fx1,xw)+20,y0=-g.foy-14,y1=max(g.foy,g.yms+mm.C+mm.B+40)+10,z=-g.H,t=12,zf=g.zf
   let xs=[x0,g.xl-c.delta-75,x1-60],parts=[box(x0,x1,y0,y1,z-t,z)]
   for(let y of [y0,y1-60])parts.push(beam(x0,x1,y,y+60,z-100,z-t+1).subtract(beam(x0-1,x1+1,y===y0?y-1:y+12,y===y0?y+48:y+61,z-88,z-t-10)))
@@ -272,6 +293,7 @@ function make(g,want){
   add('guard','guard',null,o)
   cpGuard(cp,a,g.y0-4,g.yc2+4)}
  if(W('motor'))motor(g.yms,g.yp,T.keyL.filter(l=>l<=min(g.mot.E,r.Bp)-4).pop())
+ }
  if(W('coupling')&&cp&&kC)couple('coupling','L',cp,a,g.y0,[c.dL1,r.Lc,kC],[c.dL1,r.Lc,kC],c.lC)
  convey()
  return out}

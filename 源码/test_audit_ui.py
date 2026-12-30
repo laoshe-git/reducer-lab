@@ -18,7 +18,7 @@ def init(n=1,grp=4):
     p.on('dialog',lambda d: d.accept())
     p.goto(path.as_uri())
     p.wait_for_selector('#form')
-    if n==2: p.select_option('#sch','2')
+    p.select_option('#sch',str(n))
     if grp!=4: p.select_option('#grp',str(grp))
     return p
 def jump(t): p.click('#tabs [data-tab='+t+']')
@@ -83,10 +83,10 @@ with sync_playwright() as pl:
         body=report()
         ok('联轴器及键均超限','623.5' in body and '129.1 MPa' in body and '设计不合格' in body)
         p.close()
-        for n in [1,2]:
+        for n in [3,1,2]:
             p=init(n,4)
             seed()
-            for k in (['K'] if n==1 else ['K','K2']):
+            for k in (['K'] if n!=2 else ['K','K2']):
                 step(p.evaluate("k=>LAB.K.fieldOf[k].step",k))
                 f='#f-'+k
                 p.fill(f,'0');p.click('[data-act=check]')
@@ -106,7 +106,7 @@ with sync_playwright() as pl:
             p.reload();p.wait_for_selector('#form')
             ok('完整记录刷新可恢复',p.evaluate('!!LAB.S.load && LAB.S.attempts.length===2'))
             jump('design');step(6);p.click('#makeBtn')
-            ok('原参数保留 %d 步及额定、负载记录'%(28+4*n),p.evaluate('LAB.S.rev===1 && !!LAB.S.test && !!LAB.S.load && LAB.S.done.length')==28+4*n)
+            ok('原参数保留 %d 步及额定、负载记录'%({1:32,2:36,3:30}[n]),p.evaluate('LAB.S.rev===1 && !!LAB.S.test && !!LAB.S.load && LAB.S.done.length')=={1:32,2:36,3:30}[n])
             jump('design');step(1)
             p.select_option('#grp','0')
             ok('只改题号也提示历史版本', '题目数据' in report())

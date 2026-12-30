@@ -110,7 +110,7 @@ export function directoryBackup({dialog,flush,current,showCopies,initial,newFile
   }catch{if(rev===version)paint('设置自动保存目录','','无法恢复目录设置，请重新选择。')}
  }
  function settings(){
-  dialog('设置自动保存目录',`<p>每份网页独立保存，跨版本可通过“保存进度”和“导入进度”转移。浏览器会继续保存进度。选择文件夹后，平台还会把两种方案写入同一份 JSON 文件，后续修改自动更新。</p>
+  dialog('设置自动保存目录',`<p>每份网页独立保存，跨版本可通过“保存进度”和“导入进度”转移。浏览器会继续保存进度。选择文件夹后，平台还会把三种方案写入同一份 JSON 文件，后续修改自动更新。</p>
   <div id="folderInfo" role="status"></div><div class="col" id="progressCopies"></div>
   ${supported?`<div class="row"><button class="main" id="chooseDir">${dir?'更换目录':'选择文件夹'}</button>${dir?`<button id="resumeDir">${fileConflict?'另存新文件':active?'立即备份':'重新授权'}</button><button id="stopDir">停用目录备份</button>`:''}</div>
   <p class="mut">重新开始或导入时会新建备份，保留原文件。关闭前请等顶部显示“目录已保存”。在公共电脑上，离开前请停用目录备份。</p>`:'<p>此浏览器不支持直接写入文件夹。请用桌面版 Chrome 或 Edge 打开，或点击“保存进度”下载文件。</p>'}`,'folderDialog')

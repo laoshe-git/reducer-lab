@@ -4,7 +4,7 @@ import sys
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome',args=['--use-angle=metal'])
- for scheme in (1,2):
+ for scheme in (3,2,1):
   p=b.new_page(viewport={'width':1220,'height':800})
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
@@ -12,7 +12,7 @@ with sync_playwright() as pw:
   p.set_default_timeout(10000)
   p.goto(sys.argv[1] if len(sys.argv)>1 else (root/'docs/index.html').as_uri())
   p.wait_for_selector('#form')
-  p.evaluate('n=>{if(n===2)LAB.setScheme(n);LAB.act.fill();LAB.act.make();LAB.go("asm")}',scheme)
+  p.evaluate('n=>{LAB.setScheme(n);LAB.act.fill();LAB.act.make();LAB.go("asm")}',scheme)
   assert not p.is_visible('#redOpen')
   for stage in (1,2,3):
    p.evaluate('n=>{LAB.S.done=LAB.Y.steps.filter(s=>s.st<=n).map(s=>s.id);LAB.go("asm")}',stage)

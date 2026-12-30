@@ -41,13 +41,20 @@ export function checkShaftSize(add,d,mn,name,part){
 }
 
 // 由任务和学生的选择推出全部中间量。缺项得 NaN，不会抛错。
-export function derive(task,raw){
- const {c,inputChecks}=designInputs(raw,fieldOf,textChoice)
+export function derive(task,raw,direct=null){
+ const {c,inputChecks}=designInputs(raw,direct?.fieldOf||fieldOf,direct?.textChoice||textChoice)
  const {F,v,D}=task,r={task,c,inputChecks}
  r.life=(task.years||6)*(task.hours||2400)
- r.Pw=F*v/1000;r.eta=T.ETA;r.Pd=r.Pw/r.eta;r.nw=60000*v/(PI*D)
+ r.Pw=F*v/1000;r.eta=direct?.ETA??T.ETA;r.Pd=r.Pw/r.eta;r.nw=60000*v/(PI*D)
  let m=r.motor=T.motors.find(x=>x.id===c.motor),nm=m?.n??NaN
- r.itot=nm/r.nw;r.ig=r.itot/c.ib
+ r.itot=nm/r.nw
+ if(direct){
+  r.direct=true;r.ig=r.igReal=r.itot;r.ibReal=1
+  r.n1=r.n1Plan=nm;r.P1=.99*r.Pd;r.T1=r.T1Plan=9550*r.P1/nm
+  r.FQ=0;r.LcH=r.Bp=T.hubL(c.dH1);r.LcM=T.hubL(m?.D)
+  r.cpH=T.couplings.find(k=>k.id===c.coupH);r.TcH=1.5*r.T1
+ }else{
+ r.ig=r.itot/c.ib
  // 第一步只校核预分配。各后续步骤使用标准带轮实际直径比（与无滑差试车一致）。
  r.P1=r.Pd*.96;r.n1Plan=nm/c.ib;r.T1Plan=9550*r.P1/r.n1Plan
  r.ibReal=c.d2/c.d1;r.igReal=r.itot/r.ibReal
@@ -63,6 +70,7 @@ export function derive(task,raw){
  r.F0=500*r.Pc/(c.zb*r.vb)*(2.5/r.Ka-1)+T.qA*r.vb**2
  r.FQ=2*c.zb*r.F0*sin(r.alpha*PI/360)
  r.Bp=(c.zb-1)*15+20
+ }
  // 齿轮
  let g1=T.gearMats[c.mat1],g2=T.gearMats[c.mat2]
  r.sHp=min(g1?.sH??NaN,g2?.sH??NaN)/T.SH;r.sF1p=(g1?.sF??NaN)/T.SF;r.sF2p=(g2?.sF??NaN)/T.SF
@@ -92,7 +100,7 @@ export function derive(task,raw){
  r.RH=r.FQ*(r.LH+r.lq)/r.LH+r.Fn/2;r.RL=r.Fn/2
  let life=(b,n,R)=>1e6/60/n*((b?.C??NaN)*1000/(1.2*R))**3
  r.LhH=life(r.bH,r.n1,r.RH);r.LhL=life(r.bL,r.n2,r.RL)
- r.MH=r.FQ*r.lq;r.MeH=hypot(r.MH,.6*t);r.seH=r.MeH/(.1*c.dH3**3)
+ r.MH=direct?r.Fn*r.LH/4:r.FQ*r.lq;r.MeH=hypot(r.MH,.6*t);r.seH=r.MeH/(.1*(direct?c.dH4:c.dH3)**3)
  r.ML=r.Fn*r.LL/4;r.MeL=hypot(r.ML,600*r.T2);r.seL=r.MeL/(.1*c.dL4**3)
  let key=(id,L,d,T2)=>{let k=T.keys.find(k=>k.id===id);return k?2*T2*1000/(d*k.h/2*(L-k.b)):NaN}
  r.spP=key(c.kP,c.lP,c.dH1,r.T1);r.spG=key(c.kG,c.lG,c.dL4,r.T2);r.spC=key(c.kC,c.lC,c.dL1,r.T2)
@@ -280,7 +288,7 @@ export function checks(r){
  if(has(r.seH)){
   const limit=c.mat1==='45正火'?55:c.mat1==='45调质'?60:70
   const maxMoment=limit*.1*c.dH3**3
-  const sf=sqrt(max(0,maxMoment**2-r.MH**2))/(600*r.T1)
+  const sf=r.direct?limit/r.seH:sqrt(max(0,maxMoment**2-r.MH**2))/(600*r.T1)
   lim(6,'高速轴弯扭合成',r.seH,limit,' MPa',sf,'pinion','轴颈处应力超过许用值。应增大轴承段直径或缩短悬臂。',1)
  }
  if(has(r.seL))lim(6,'低速轴弯扭合成',r.seL,60,' MPa',60/r.seL,'shaftL','应增大齿轮段直径。',1)
@@ -289,7 +297,7 @@ export function checks(r){
   const sf=k==='LhH'?max(0,1+(ratio-1)*r.RH/(r.Fn/2)):ratio
   add(6,'warn',r[k]<r.life,n,`达不到 ${r.life} h。应选用中系列（63 系列）轴承，或减小带的压力和悬臂长度。`,{val:f(r[k],0)+' h',limit:'≥ '+r.life+' h',sf,part:p})
  }
- for(let [k,l,d,hub,n,sp,lm,p] of [['kP','lP',c.dH1,r.Bp,'大带轮键','spP',60,'pulley2'],['kG','lG',c.dL4,c.b2,'大齿轮键','spG',120,'gearKey'],['kC','lC',c.dL1,r.Lc,'联轴器键','spC',120,'coupling']]){
+ for(let [k,l,d,hub,n,sp,lm,p] of [['kP','lP',c.dH1,r.Bp,r.direct?'高速轴联轴器键':'大带轮键','spP',r.direct?120:60,r.direct?'couplingH':'pulley2'],['kG','lG',c.dL4,c.b2,'大齿轮键','spG',120,'gearKey'],['kC','lC',c.dL1,r.Lc,'联轴器键','spC',120,'coupling']]){
   if(has(c[k],d)){let K=T.keyFor(d);if(K&&K.id!==c[k])add(6,'hard',1,n+'截面',`⌀${d} 的轴应配 ${K.id} 的键，所选截面尺寸不符。`)}
   if(has(c[l],hub)){if(c[l]>hub-2)add(6,'hard',1,n+'长度',`轮毂只有 ${hub} mm，${c[l]} mm 的键伸出轮毂，影响轴向定位。`);else if(hub-c[l]>22)add(6,'tip',1,n+'长度','键长明显小于轮毂宽度，工作长度不足。')}
   if(has(c[k],c[l])&&c[l]<=parseInt(c[k])+4)add(6,'hard',1,n+'长度','键长过小，没有足够的工作长度。')
@@ -308,17 +316,21 @@ export function stepState(n,task,raw){
  return {filled,right,hard,done:filled&&right&&!hard.length}
 }
 // 参考方案：供教师演示、预览时补齐后续尺寸，以及自动测试
-export function reference(task){
- const c={...defaults},put=o=>Object.assign(c,Object.fromEntries(Object.entries(o).map(([k,v])=>[k,String(v)]))),R=()=>derive(task,c)
+export function reference(task,direct=null){
+ const c={...defaults},put=o=>Object.assign(c,Object.fromEntries(Object.entries(o).map(([k,v])=>[k,String(v)]))),R=()=>derive(task,c,direct)
  let r=R();const pick=(l,t)=>l.reduce((a,b)=>abs(b-t)<abs(a-t)?b:a),ge=(l,t)=>l.find(x=>x>=t-1e-9)??l.at(-1)
- let mo=T.motors.filter(m=>m.id.endsWith('-4')).find(m=>m.P>=r.Pd)||T.motors[6]
+ let mo=T.motors.filter(m=>m.id.endsWith(direct?'-6':'-4')).find(m=>m.P>=r.Pd)||(direct?T.motors.at(-1):T.motors[6])
+ if(direct){
+  put({motor:mo.id,coupH:T.couplings.find(k=>mo.D>=k.d0&&mo.D<=k.d1)?.id});r=R()
+ }else{
  put({motor:mo.id,ib:2.8});let d1=mo.P<3.5?90:mo.P<5?100:mo.P<7?112:125
  if(mo.D>30)d1=max(d1,112)
  put({d1,d2:pick(T.beltD2,d1*2.8),a0:500});r=R();put({Ld:pick(T.KL.map(x=>x[0]),r.L0)});r=R();put({zb:ceil(r.zc)})
+ }
  let ig=r.igReal,z1=25,z2=round(ig*25);if(gcd(z1,z2)>1)z2++
  put({mat1:'40Cr调质',mat2:'45调质',z1,z2});r=R()
  put({m:ge([2,2.5,3,4,5],r.d1min/z1)});let d=+c.m*z1,b2=round(d);put({b2,b1:b2+5});r=R()
- let e1=ge([22,24,25,28,30,32,35,38],r.dHmin+1),e2=ge([28,30,32,35,38,40,42,45,48],r.dLmin)
+ let e1=ge([22,24,25,28,30,32,35,38],direct?max(r.dHmin+1,r.cpH.d0,mo.D*.8):r.dHmin+1),e2=ge([28,30,32,35,38,40,42,45,48],r.dLmin)
  let chainH=[e1,ge(T.shaftD,e1*1.15)],bd=(x)=>ge([25,30,35,40,45,50,55],x+1)
  put({dH1:chainH[0],dH2:chainH[1],dH3:bd(chainH[1])});let col=min(+c.dH3+9,Math.floor(r.df1/2)*2);put({dH4:[...T.shaftD,44].sort((a,b)=>a-b).filter(x=>x<=col).pop()})
  let s2=ge(T.shaftD,e2*1.15);put({dL1:e2,dL2:s2,dL3:bd(s2)});put({dL4:ge(T.shaftD,+c.dL3+3)});put({dL5:ge(T.shaftD,+c.dL4*1.15)})
@@ -328,6 +340,6 @@ export function reference(task){
  for(let b of T.bearings.filter(b=>b.d===+c.dH3)){put({brgH:b.id});r=R();if(r.LhH>=r.life)break}
  let kl=h=>T.keyL.filter(x=>x<=h-5).pop()
  put({kP:T.keyFor(+c.dH1).id,lP:kl(r.Bp),kG:T.keyFor(+c.dL4).id,lG:kl(+c.b2),kC:T.keyFor(+c.dL1).id,lC:kl(r.Lc)});r=R()
- for(let x of fields)if(x.kind==='calc')c[x.id]=f(r[x.key],x.dec)
+ for(let x of direct?.fields||fields)if(x.kind==='calc')c[x.id]=f(r[x.key],x.dec)
  return c
 }

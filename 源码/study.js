@@ -3,12 +3,13 @@ const names={
  1:[null,null,null,['材料与许用应力','齿数与初算直径','模数与几何尺寸','接触与弯曲强度','输出转速与扭矩'],['高速轴轴端','高速轴各段与轴承','低速轴与联轴器','低速轴各段与轴承'],['壁厚与螺栓','箱内间隙','箱底与油面','支点距与悬臂'],['齿轮受力','轴承载荷与寿命','弯扭合成','键连接']],
  2:[null,null,null,null,['高速轴与联轴器','高速轴各段与轴承','中间轴与轴承','低速轴与联轴器','齿轮与轴的间隙'],['壁厚与螺栓','箱内间隙','箱底与浸油深度','轴向尺寸与支点距'],['两级圆周力','中间轴支反力','轴承寿命','弯扭合成','键连接']]
 }
+names[3]=names[1]
 names[2][2]=names[2][3]=names[1][3]
 export function groups(s,n,guide){
  const titles=names[s][n]
  if(!titles)return null
  return guide[s][n].seq.flatMap(([,ids],i)=>{
- if(n===6&&i===titles.length-1)return (s===1?['带轮键','齿轮键','联轴器键']:['高速轴联轴器键','高速级大齿轮键','低速级大齿轮键','低速轴联轴器键']).map((title,j)=>[title,ids.slice(j*3,j*3+3)])
+ if(n===6&&i===titles.length-1)return (s===3?['高速轴联轴器键','大齿轮键','低速轴联轴器键']:s===1?['带轮键','齿轮键','联轴器键']:['高速轴联轴器键','高速级大齿轮键','低速级大齿轮键','低速轴联轴器键']).map((title,j)=>[title,ids.slice(j*3,j*3+3)])
  if(ids.length===9)return [[titles[i],ids.slice(0,4)],['低速轴各段与轴承',ids.slice(4)]]
  return [[titles[i],ids]]
  })
