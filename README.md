@@ -4,7 +4,7 @@
 
 ## 离线使用
 
-在 GitHub 点击 **Code → Download ZIP**，解压后用桌面 Chrome 或 Edge 打开 **机械设计基础课程设计实训平台.html**。需要 WebGL 2。另有宜家版和苹果版，功能相同。
+在 GitHub 点击 **Code → Download ZIP**，解压后用桌面 Chrome 或 Edge 打开 **机械设计基础课程设计实训平台.html**。需要 WebGL 2。
 
 - 支持一级直齿轮和二级展开式直齿轮两种方案，提供 10 组题目和自定工况。
 - 教师演示时可在「教师工具」中填入参考方案，生成零件后完成全部装配，再进入试车。
@@ -23,7 +23,7 @@ npm run build
 npm test
 ```
 
-构建会在根目录重新生成三个独立网页。浏览器回归测试需要 Python、Playwright 和 Chrome，在源码目录执行 `npm run test:audit`。
+构建会在根目录重新生成独立网页。浏览器回归测试需要 Python、Playwright 和 Chrome，在源码目录执行 `npm run test:audit`。
 
 ## 第三方组件
 
